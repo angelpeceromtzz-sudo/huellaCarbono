@@ -1,0 +1,513 @@
+/* ============================================================
+   RESET
+   Normalize box model and remove default spacing on all elements.
+   ============================================================ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+
+/* ============================================================
+   DESIGN TOKENS
+   All colors are defined here as CSS variables so the entire
+   theme can be changed from a single place without touching
+   HTML or JS.
+   ============================================================ */
+
+:root {
+  --green-dark:  #0F6E56;
+  --green-mid:   #1D9E75;
+  --green-light: #E1F5EE;
+  --green-text:  #085041;
+  --amber-bg:    #FAEEDA;
+  --amber-text:  #633806;
+  --red-bg:      #FCEBEB;
+  --red-text:    #791F1F;
+  --surface:     #F7F6F3;
+  --card:        #FFFFFF;
+  --border:      rgba(0, 0, 0, 0.1);
+  --text-main:   #1a1a18;
+  --text-muted:  #6b6b67;
+  --text-hint:   #9b9b96;
+}
+
+
+/* ============================================================
+   TYPOGRAPHY
+   Fonts are loaded locally via @font-face to avoid any
+   dependency on external APIs such as Google Fonts.
+   Place the .woff2 files in a /fonts folder next to this CSS.
+   font-display: swap keeps text visible while the font loads.
+   ============================================================ */
+
+@font-face {
+  font-family: 'DM Sans';
+  src: local('DM Sans'),
+       url('fonts/DMSans-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'DM Sans';
+  src: local('DM Sans Medium'),
+       url('fonts/DMSans-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'DM Sans';
+  src: local('DM Sans SemiBold'),
+       url('fonts/DMSans-SemiBold.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'DM Serif Display';
+  src: local('DM Serif Display'),
+       url('fonts/DMSerifDisplay-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+
+/* ============================================================
+   BASE
+   ============================================================ */
+
+body {
+  font-family: 'DM Sans', system-ui, sans-serif;
+  background: var(--surface);
+  color: var(--text-main);
+  min-height: 100vh;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 2rem 1rem 4rem;
+}
+
+.app {
+  width: 100%;
+  max-width: 520px;
+}
+
+
+/* ============================================================
+   HERO
+   ============================================================ */
+
+.hero {
+  text-align: center;
+  padding: 2.5rem 0 2rem;
+}
+
+/*
+  The icon is rendered as an SVG data URI on an empty <span>
+  instead of an emoji, ensuring identical appearance across
+  all operating systems and browsers.
+*/
+.hero-icon {
+  display: block;
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 1rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231D9E75' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 22c4.97-5.58 8-9.28 8-13A8 8 0 0 0 4 9c0 3.72 3.03 7.42 8 13z'/%3E%3Ccircle cx='12' cy='10' r='2' fill='%231D9E75'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-size: contain;
+}
+
+.hero h1 {
+  font-family: 'DM Serif Display', Georgia, serif;
+  font-size: 28px;
+  color: var(--text-main);
+  margin-bottom: 0.5rem;
+}
+
+.hero p {
+  font-size: 15px;
+  color: var(--text-muted);
+}
+
+
+/* ============================================================
+   PROGRESS INDICATOR
+   Dots are generated dynamically by renderDots() in JS.
+   The classes .done and .active are toggled on each step
+   transition to keep the indicator in sync with the wizard.
+   ============================================================ */
+
+.progress {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 2rem;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.15);
+  transition: all 0.3s;
+}
+
+.dot.done {
+  background: var(--green-mid);
+}
+
+.dot.active {
+  width: 24px;
+  border-radius: 4px;
+  background: var(--green-mid);
+}
+
+
+/* ============================================================
+   CARD
+   Each wizard step lives inside a .card.
+   The fadeUp animation prevents a jarring jump when the user
+   moves between steps.
+   ============================================================ */
+
+.card {
+  background: var(--card);
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  padding: 1.75rem;
+  margin-bottom: 1rem;
+  animation: fadeUp 0.3s ease;
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+
+/* ============================================================
+   STEP VISIBILITY
+   Only the step that carries the .active class is shown.
+   JS adds and removes this class inside showStep().
+   ============================================================ */
+
+.step {
+  display: none;
+}
+
+.step.active {
+  display: block;
+}
+
+.section-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--green-mid);
+  margin-bottom: 1.25rem;
+}
+
+
+/* ============================================================
+   FORM FIELDS
+   ============================================================ */
+
+.field {
+  margin-bottom: 1.25rem;
+}
+
+.field label {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-main);
+  margin-bottom: 4px;
+}
+
+.field .hint {
+  font-size: 12px;
+  color: var(--text-hint);
+  margin-bottom: 6px;
+}
+
+.field input[type="number"] {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  font-size: 15px;
+  font-family: 'DM Sans', system-ui, sans-serif;
+  background: var(--surface);
+  color: var(--text-main);
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.field input[type="number"]:focus {
+  border-color: var(--green-mid);
+}
+
+/*
+  .err is added by JS when validation fails.
+  It pairs with the .error-msg text below the input to give
+  both a visual and a descriptive signal to the user.
+*/
+.field input.err {
+  border-color: #E24B4A;
+}
+
+.error-msg {
+  font-size: 12px;
+  color: #A32D2D;
+  margin-top: 5px;
+  display: none; /* JS switches this to 'block' on failure */
+}
+
+
+/* ============================================================
+   FLIGHT BOXES
+   Injected into the DOM by updateFlights() each time the user
+   changes the number of flights. One box per flight, each
+   collecting the trip distance in km.
+   ============================================================ */
+
+.flight-box {
+  background: var(--surface);
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  padding: 0.875rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.flight-box label {
+  display: block;
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-bottom: 5px;
+}
+
+.flight-box input[type="number"] {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  font-size: 14px;
+  font-family: 'DM Sans', system-ui, sans-serif;
+  background: var(--card);
+  color: var(--text-main);
+  outline: none;
+}
+
+.flight-box input:focus {
+  border-color: var(--green-mid);
+}
+
+
+/* ============================================================
+   BUTTONS
+   ============================================================ */
+
+.btn-row {
+  display: flex;
+  gap: 10px;
+  margin-top: 1.5rem;
+}
+
+.btn {
+  flex: 1;
+  padding: 11px 16px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-family: 'DM Sans', system-ui, sans-serif;
+  font-weight: 500;
+  cursor: pointer;
+  border: 1.5px solid var(--border);
+  background: transparent;
+  color: var(--text-main);
+  transition: background 0.15s, transform 0.1s;
+}
+
+.btn:hover {
+  background: var(--surface);
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+.btn.primary {
+  background: var(--green-mid);
+  border-color: var(--green-dark);
+  color: #fff;
+}
+
+.btn.primary:hover {
+  background: var(--green-dark);
+}
+
+.reset-btn {
+  width: 100%;
+  margin-top: 1.25rem;
+}
+
+
+/* ============================================================
+   RESULTS
+   ============================================================ */
+
+.result-hero {
+  text-align: center;
+  padding: 1rem 0 1.5rem;
+}
+
+.total-num {
+  font-family: 'DM Serif Display', Georgia, serif;
+  font-size: 60px;
+  color: var(--text-main);
+  line-height: 1;
+}
+
+.total-unit {
+  font-size: 15px;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  margin-top: 0.75rem;
+}
+
+.badge.low  { background: var(--green-light); color: var(--green-text); }
+.badge.mid  { background: var(--amber-bg);    color: var(--amber-text); }
+.badge.high { background: var(--red-bg);      color: var(--red-text); }
+
+.per-person-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--surface);
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  padding: 1rem 1.25rem;
+  margin: 1.25rem 0;
+}
+
+.pp-label {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.pp-val {
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.divider {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 1.5rem 0;
+}
+
+
+
+.bar-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.bar-label {
+  width: 90px;
+  flex-shrink: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.bar-track {
+  flex: 1;
+  height: 8px;
+  background: var(--surface);
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  background: var(--green-mid);
+  width: 0; /*animacion */
+  transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.bar-val {
+  width: 58px;
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+  text-align: right;
+}
+
+
+
+
+.tip {
+  display: flex;
+  gap: 12px;
+  padding: 0.875rem 1rem;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  margin-bottom: 10px;
+  background: var(--card);
+}
+
+.tip-icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.tip-text {
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+
+/* ============================================================
+   DATA SOURCES FOOTER
+   ============================================================ */
+
+.sources {
+  text-align: center;
+  font-size: 11px;
+  color: var(--text-hint);
+  margin-top: 2rem;
+  line-height: 1.7;
+}

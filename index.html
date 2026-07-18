@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Huella de Carbono Familiar</title>
+
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="app">
+
+  <div class="hero">
+    <span class="hero-icon" aria-hidden="true"></span>
+    <h1>Huella de Carbono Familiar</h1>
+    <p>Calcula el impacto ambiental mensual de tu hogar</p>
+  </div>
+
+  <!-- Paso 0: número de integrantes del hogar -->
+  <div class="step active" id="step-0">
+    <div class="card">
+      <div class="section-label">Tu hogar</div>
+      <div class="field">
+        <label for="personas">Cuántas personas viven en tu hogar</label>
+        <div class="hint">Entre 1 y 20 personas</div>
+        <input type="number" id="personas" min="1" max="20" placeholder="Ej. 4" />
+        <div class="error-msg" id="err-personas">Ingresa un número válido (1 – 20)</div>
+      </div>
+      <div class="btn-row">
+        <button class="btn primary" onclick="next(0)">Siguiente</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Paso 1: consumo energético del hogar -->
+  <div class="step" id="step-1">
+    <div class="card">
+      <div class="section-label">Energía del hogar</div>
+      <div class="field">
+        <label for="luz">Electricidad mensual (kWh)</label>
+        <div class="hint">0 - 2,000 kWh. Revisa tu recibo de CFE.</div>
+        <input type="number" id="luz" min="0" max="2000" placeholder="Ej. 250" />
+        <div class="error-msg" id="err-luz">Ingresa un valor entre 0 y 2,000</div>
+      </div>
+      <div class="field">
+        <label for="gas">Gas natural mensual (m³)</label>
+        <div class="hint">0 - 200 m³</div>
+        <input type="number" id="gas" min="0" max="200" placeholder="Ej. 20" />
+        <div class="error-msg" id="err-gas">Ingresa un valor entre 0 y 200</div>
+      </div>
+      <div class="btn-row">
+        <button class="btn" onclick="prev(1)">Atrás</button>
+        <button class="btn primary" onclick="next(1)">Siguiente</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Paso 2: transporte terrestre y aéreo -->
+  <div class="step" id="step-2">
+    <div class="card">
+      <div class="section-label">Transporte</div>
+      <div class="field">
+        <label for="gasolina">Gasolina mensual (litros)</label>
+        <div class="hint">0 - 500 litros</div>
+        <input type="number" id="gasolina" min="0" max="500" placeholder="Ej. 60" />
+        <div class="error-msg" id="err-gasolina">Ingresa un valor entre 0 y 500</div>
+      </div>
+      <div class="field">
+        <!--
+          El campo de vuelos dispara updateFlights() al cambiar,
+          que inyecta en #flights-container un input por cada vuelo
+          para capturar los km individuales.
+        -->
+        <label for="viajes">Cuántos vuelos tuviste este mes</label>
+        <div class="hint">0 - 10 vuelos</div>
+        <input type="number" id="viajes" min="0" max="10" placeholder="Ej. 1" oninput="updateFlights()" />
+        <div class="error-msg" id="err-viajes">Ingresa un número entre 0 y 10</div>
+      </div>
+      <div id="flights-container"></div>
+      <div class="btn-row">
+        <button class="btn" onclick="prev(2)">Atrás</button>
+        <button class="btn primary" onclick="next(2)">Siguiente</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Paso 3: consumo de carne -->
+  <div class="step" id="step-3">
+    <div class="card">
+      <div class="section-label">Alimentación</div>
+      <div class="field">
+        <label for="carne">Carne consumida este mes (kg)</label>
+        <div class="hint">0 - 150 kg. Incluye res, cerdo, pollo, etc.</div>
+        <input type="number" id="carne" min="0" max="150" placeholder="Ej. 10" />
+        <div class="error-msg" id="err-carne">Ingresa un valor entre 0 y 150</div>
+      </div>
+      <div class="btn-row">
+        <button class="btn" onclick="prev(3)">Atrás</button>
+        <button class="btn primary" onclick="calcular()">Calcular huella</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Paso de resultados: el contenido se genera completamente por JS en calcular() -->
+  <div class="step" id="step-results">
+    <div class="card" id="results-content"></div>
+  </div>
+
+  <div class="sources">
+    Factores de emisión: IPCC 2023<br>
+    Luz 0.5 kg CO₂/kWh &middot; Gasolina 2.3 kg/L &middot; Gas 2.0 kg/m³ &middot; Avión 0.15 kg/km &middot; Carne 3.3 kg/kg
+  </div>
+
+</div>
+
+<script>
+  function showStep(n) {
+    document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+    const el = n === 'results'
+      ? document.getElementById('step-results')
+      : document.getElementById('step-' + n);
+    if (el) el.classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function vf(id) { return parseFloat(document.getElementById(id).value); }
+  function vi(id) { return parseInt(document.getElementById(id).value); }
+
+  /*
+    Valida un campo numérico dentro del rango (min, max).
+    Retorna true solo si el valor es válido.
+  */
+  function validate(id, min, max, isInt) {
+    const val = isInt ? vi(id) : vf(id);
+    const ok  = !isNaN(val) && val >= min && val <= max;
+    document.getElementById(id).classList.toggle('err', !ok);
+    document.getElementById('err-' + id).style.display = ok ? 'none' : 'block';
+    return ok;
+  }
+
+  function next(step) {
+    let ok = true;
+    if (step === 0) ok = validate('personas', 1, 20, true);
+    if (step === 1) ok = validate('luz', 0, 2000, false) & validate('gas', 0, 200, false);
+    if (step === 2) {
+      ok = validate('gasolina', 0, 500, false) & validate('viajes', 0, 10, true);
+      /* Validación individual de km por vuelo */
+      if (ok) {
+        const n = vi('viajes') || 0;
+        for (let i = 0; i < n; i++) {
+          const inp = document.getElementById('km-' + i);
+          if (inp) {
+            const km    = parseFloat(inp.value);
+            const valid = !isNaN(km) && km > 0 && km <= 15000;
+            inp.classList.toggle('err', !valid);
+            if (!valid) ok = false;
+          }
+        }
+      }
+    }
+    if (!ok) return;
+    showStep(step + 1);
+  }
+
+  function prev(step) {
+    showStep(step - 1);
+  }
+
+  /*
+    Genera un campo de km por cada vuelo declarado.
+  */
+  function updateFlights() {
+    const n = parseInt(document.getElementById('viajes').value) || 0;
+    const c = document.getElementById('flights-container');
+    c.innerHTML = '';
+    for (let i = 0; i < Math.min(n, 10); i++) {
+      c.innerHTML += `
+        <div class="flight-box">
+          <label>Vuelo ${i + 1} — distancia (km, 1 – 15,000)</label>
+          <input type="number" id="km-${i}" min="1" max="15000" placeholder="Ej. 1200" />
+        </div>`;
+    }
+  }
+
+  function calcular() {
+    if (!validate('carne', 0, 150, false)) return;
+
+    const personas = vi('personas') || 1;
+    const luz      = vf('luz')      || 0;
+    const gas      = vf('gas')      || 0;
+    const gasolina = vf('gasolina') || 0;
+    const carne    = vf('carne')    || 0;
+    const nViajes  = vi('viajes')   || 0;
+
+    /* Factores de conversión a kg de CO₂ (IPCC 2023) */
+    const FACTOR_LUZ      = 0.5;
+    const FACTOR_GAS      = 2.0;
+    const FACTOR_GASOLINA = 2.3;
+    const FACTOR_AVION    = 0.15;
+    const FACTOR_CARNE    = 3.3;
+
+    let eViajes = 0;
+    for (let i = 0; i < nViajes; i++) {
+      const inp = document.getElementById('km-' + i);
+      eViajes += (inp ? parseFloat(inp.value) || 0 : 0) * FACTOR_AVION;
+    }
+
+    const eLuz      = luz      * FACTOR_LUZ;
+    const eGas      = gas      * FACTOR_GAS;
+    const eGasolina = gasolina * FACTOR_GASOLINA;
+    const eCarne    = carne    * FACTOR_CARNE;
+    const total     = eLuz + eGas + eGasolina + eCarne + eViajes;
+    const porPer    = total / personas;
+
+    /*
+      Umbrales ajustados por número de personas.
+      Un hogar con más integrantes tiene un umbral más alto
+      antes de recibir consejos de mejora.
+    */
+    const umbralLuz      = 50 + personas * 25;
+    const umbralGasolina = 10 + personas * 5;
+    const umbralCarne    =  3 + personas * 2;
+
+    let lvlClass = 'high', lvlTxt = 'Nivel alto — considera reducir tu consumo';
+    if      (total < 100) { lvlClass = 'low'; lvlTxt = 'Nivel bajo — excelente trabajo'; }
+    else if (total < 300) { lvlClass = 'mid'; lvlTxt = 'Nivel medio — puedes mejorar'; }
+
+    let ppClass = 'high', ppTxt = 'Individual alto';
+    if      (porPer < 50)  { ppClass = 'low'; ppTxt = 'Individual bajo'; }
+    else if (porPer < 150) { ppClass = 'mid'; ppTxt = 'Individual medio'; }
+
+    const cats = [
+      { label: 'Electricidad', val: eLuz },
+      { label: 'Gasolina',     val: eGasolina },
+      { label: 'Gas',          val: eGas },
+      { label: 'Carne',        val: eCarne },
+    ];
+    if (nViajes > 0) cats.push({ label: 'Vuelos', val: eViajes });
+
+    const maxV = Math.max(...cats.map(c => c.val), 1);
+
+    /*
+      El ancho real de cada barra se guarda en data-pct y se aplica
+      con un setTimeout para que la transición CSS sea visible.
+    */
+    const barsHtml = cats.map(c => `
+      <div class="bar-row">
+        <div class="bar-label">${c.label}</div>
+        <div class="bar-track">
+          <div class="bar-fill" data-pct="${Math.round(c.val / maxV * 100)}"></div>
+        </div>
+        <div class="bar-val">${c.val.toFixed(1)} kg</div>
+      </div>`
+    ).join('');
+
+    /* SVG simples como íconos de consejos */
+    const iconoElec  = `<svg class="tip-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>`;
+    const iconoAuto  = `<svg class="tip-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="11" width="22" height="8" rx="2"/><path d="M5 11V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v4"/><circle cx="7" cy="19" r="2"/><circle cx="17" cy="19" r="2"/></svg>`;
+    const iconoCarne = `<svg class="tip-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 1 0 0 20A10 10 0 0 0 12 2z"/><path d="M8 12h8M12 8v8"/></svg>`;
+    const iconoOk    = `<svg class="tip-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`;
+
+    let tips = '';
+    if (luz      > umbralLuz)      tips += `<div class="tip">${iconoElec}<div class="tip-text">Tu consumo eléctrico es alto. Cambia a focos LED y desenchufa aparatos en standby.</div></div>`;
+    if (gasolina > umbralGasolina) tips += `<div class="tip">${iconoAuto}<div class="tip-text">Tu consumo de gasolina es elevado. El transporte público o la bicicleta pueden reducirlo.</div></div>`;
+    if (carne    > umbralCarne)    tips += `<div class="tip">${iconoCarne}<div class="tip-text">El consumo de carne es alto. Reducirlo 1–2 días a la semana tiene un gran impacto ambiental.</div></div>`;
+    if (!tips) tips = `<div class="tip">${iconoOk}<div class="tip-text">Tu hogar tiene muy buenos hábitos. Comparte estas prácticas con tu comunidad.</div></div>`;
+
+    document.getElementById('results-content').innerHTML = `
+      <div class="result-hero">
+        <div class="total-num">${total.toFixed(1)}</div>
+        <div class="total-unit">kg de CO₂ este mes &middot; ${nViajes > 0 ? nViajes + ' vuelo(s) incluido(s)' : 'sin vuelos'}</div>
+        <div><span class="badge ${lvlClass}">${lvlTxt}</span></div>
+      </div>
+
+      <div class="per-person-box">
+        <div>
+          <div class="pp-label">Por persona</div>
+          <div class="pp-val">${porPer.toFixed(1)} kg CO₂</div>
+        </div>
+        <span class="badge ${ppClass}" style="font-size:12px;padding:4px 12px;">${ppTxt}</span>
+      </div>
+
+      <hr class="divider">
+      <div class="section-label">Desglose por categoría</div>
+      <div style="margin-top:1rem">${barsHtml}</div>
+
+      <hr class="divider">
+      <div class="section-label">Consejos para tu familia</div>
+      <div style="margin-top:1rem">${tips}</div>
+
+      <button class="btn reset-btn" onclick="reset()">Calcular de nuevo</button>
+    `;
+
+    showStep('results');
+
+    /*
+      El timeout asegura que el DOM esté pintado antes de animar
+      las barras; sin este delay la transición no se dispara.
+    */
+    setTimeout(() => {
+      document.querySelectorAll('.bar-fill').forEach(b => {
+        b.style.width = b.dataset.pct + '%';
+      });
+    }, 120);
+  }
+
+  function reset() {
+    document.querySelectorAll('input[type="number"]').forEach(i => i.value = '');
+    document.getElementById('flights-container').innerHTML = '';
+    showStep(0);
+    
+  }
+</script>
+
+</body>
+</html>
